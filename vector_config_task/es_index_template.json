@@ -1,0 +1,79 @@
+{
+  "index_patterns": ["kubernetes-*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 1,
+      "index.lifecycle.name": "kubernetes-logs-policy"
+    },
+    "mappings": {
+      "dynamic_templates": [
+        {
+          "strings_as_keywords": {
+            "match_mapping_type": "string",
+            "mapping": {
+              "type": "keyword",
+              "ignore_above": 1024
+            }
+          }
+        }
+      ],
+      "properties": {
+        "@timestamp": {
+          "type": "date"
+        },
+        "message": {
+          "type": "text"
+        },
+        "kubernetes": {
+          "properties": {
+            "container_image": {
+              "type": "keyword"
+            },
+            "container_name": {
+              "type": "keyword"
+            },
+            "namespace": {
+              "type": "keyword"
+            },
+            "node_name": {
+              "type": "keyword"
+            },
+            "pod_name": {
+              "type": "keyword"
+            },
+            "labels": {
+              "type": "object",
+              "dynamic": true
+            }
+          }
+        },
+        "host": {
+          "properties": {
+            "name": {
+              "type": "keyword"
+            }
+          }
+        },
+        "agent": {
+            "properties": {
+                "version": { "type": "keyword" },
+                "ephemeral_id": { "type": "keyword" },
+                "id": { "type": "keyword" },
+                "name": { "type": "keyword" },
+                "type": { "type": "keyword" }
+            }
+        },
+        "ecs": {
+            "properties": {
+                "version": { "type": "keyword" }
+            }
+        }
+      }
+    }
+  },
+  "priority": 100,
+  "_meta": {
+    "description": "Index template for Kubernetes logs via Vector"
+  }
+}

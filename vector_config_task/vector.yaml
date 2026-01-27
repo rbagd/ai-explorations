@@ -1,0 +1,51 @@
+# Vector Configuration for Robust Kubernetes Log Ingestion
+#
+# This configuration is designed to receive logs from Filebeat via the Beats protocol,
+# buffer them on disk to handle downstream outages, and index them into Elasticsearch.
+
+# Data directory is required for disk buffers
+data_dir: "/var/lib/vector"
+
+# Sources
+sources:
+  filebeat_source:
+    type: "beats"
+    address: "0.0.0.0:5044"
+    # Acknowledgements ensure that Vector only acknowledges receipt to Filebeat
+    # once the data has been durably persisted (or sent to the sink if end-to-end is enabled).
+    acknowledgements:
+      enabled: true
+
+# Sinks
+sinks:
+  elasticsearch_sink:
+    type: "elasticsearch"
+    inputs: ["filebeat_source"]
+    # Replace with your actual Elasticsearch endpoint(s)
+    endpoints: ["http://elasticsearch:9200"]
+
+    # Index name pattern. Rotates daily.
+    bulk:
+      index: "kubernetes-%Y.%m.%d"
+      action: "create"
+
+    # Robustness: Enable end-to-end acknowledgements
+    # Vector will only ack the batch to the source (Filebeat) after Elasticsearch confirms indexing.
+    acknowledgements:
+      enabled: true
+
+    # Robustness: Disk Buffer
+    # If Elasticsearch is down, logs are spooled to disk up to the max_size.
+    buffer:
+      type: "disk"
+      max_size: 5368709120 # 5 GB
+      when_full: "block_newest" # Block receiving new data to apply backpressure to Filebeat
+
+    # Throughput: Batching configuration
+    # Moderate throughput settings. Adjust based on actual load.
+    batch:
+      max_bytes: 10485760 # 10 MB
+      timeout_secs: 1
+
+    # Compression for network efficiency
+    compression: "gzip"
